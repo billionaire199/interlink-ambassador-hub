@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {closedState,signupAllowed,maintenanceBlocks,safeError,loadLaunch} from '../launch.js';
+import {extraQuizMarkup,quizErrors,levelName} from '../learning.js';
+test('registration fails closed',()=>{assert.equal(signupAllowed(closedState()),false);assert.equal(signupAllowed({available:true,registration_mode:'closed'}),false);assert.equal(signupAllowed({available:true,registration_mode:'test',maintenance:true}),false);assert.equal(signupAllowed({available:true,registration_mode:'test',maintenance:false}),true);assert.equal(signupAllowed({available:true,registration_mode:'public',maintenance:false}),true);});
+test('maintenance permits administrator and account access',()=>{const s={maintenance:true};assert.equal(maintenanceBlocks(s,{},false,'Academy'),true);assert.equal(maintenanceBlocks(s,{},true,'Academy'),false);assert.equal(maintenanceBlocks(s,{},false,'Account'),false);assert.equal(maintenanceBlocks(s,null,false,'Login'),false);});
+test('backend failure closes registration',async()=>{const db={from(){return {select(){return this},eq(){return this},async single(){return {error:new Error('bad')}}}}};assert.equal(signupAllowed(await loadLaunch(db,true)),false);});
+test('safe errors do not leak raw details',()=>{assert.equal(safeError({code:'42501',message:'SECRET'}).includes('SECRET'),false);assert.equal(safeError({message:'private data'}).includes('private data'),false);});
+test('learning milestones',()=>{assert.equal(levelName(0),'Beginner');assert.equal(levelName(3),'Explorer');assert.equal(levelName(5),'Contributor');assert.equal(levelName(7),'Community Leader');});
+test('two extra quiz questions per day and validation',()=>{for(let i=0;i<7;i++){assert.equal((extraQuizMarkup(i).match(/<fieldset/g)||[]).length,2);assert.equal(quizErrors(i,{}).length,2);}assert.deepEqual(quizErrors(0,{extra0:'1',extra1:'0'}),[]);});

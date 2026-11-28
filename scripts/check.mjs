@@ -1,0 +1,7 @@
+import {readdirSync,readFileSync,existsSync} from 'node:fs';
+import {spawnSync} from 'node:child_process';
+import assert from 'node:assert/strict';
+import {resolve,dirname} from 'node:path';
+const files=readdirSync('.').filter(p=>p.endsWith('.js'));
+for(const p of files){const result=spawnSync(process.execPath,['--check',p],{encoding:'utf8'});assert.equal(result.status,0,p+' syntax: '+result.stderr);const s=readFileSync(p,'utf8');for(const m of s.matchAll(/(?:from\s+|import\s*\(\s*)['"](\.\/[^'"]+)['"]/g))assert.ok(existsSync(resolve(dirname(p),m[1])),p+' missing '+m[1]);}
+const h=readFileSync('index.html','utf8');for(const x of ['launch-banner','release-status','sidebar','app','nav'])assert.ok(h.includes('id="'+x+'"'));assert.ok(h.includes('noindex,follow'));assert.ok(h.includes('Content-Security-Policy'));const cfg=readFileSync('config.js','utf8');assert.ok(!/sb_secret_|service_role/i.test(cfg),'Check config for a privileged key (value never printed).');const manifest=JSON.parse(readFileSync('manifest.webmanifest','utf8'));for(const icon of manifest.icons)assert.ok(existsSync(icon.src));console.log('Checked '+files.length+' JavaScript modules, local imports, launch HTML and manifest.');

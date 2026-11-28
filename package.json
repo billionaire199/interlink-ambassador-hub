@@ -1,0 +1,8 @@
+{
+  "name": "independent-ambassador-hub",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node scripts/check.mjs && node --test tests/phase16.test.mjs"
+  }
+}
