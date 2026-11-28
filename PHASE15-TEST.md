@@ -1,0 +1,10 @@
+# Phase 15 — planning and administrative automation (testing)
+Run phase15.sql after phase14.sql. Existing accounts, progress, submissions and daily challenges are preserved.
+1. Admin > Challenge scheduler: schedule 7 or 30 days. Existing dates must be skipped; run again to verify idempotence. Daily challenges accept submissions on their UTC date only. This is finite advance scheduling, not a recurring background job. Test normal member cannot invoke hub_schedule_challenges.
+2. Content studio: select channel, topic, sourced fact/reflection and template; generate, edit and copy caption/hashtags. No AI API, automatic posting, external research or facts verification. X uses weighted character limits; verify before posting.
+3. Help assistant: search FAQ, test unknown query and fallback. No live AI, official support or stored query history.
+4. Content calendar: create a private plan, choose month, mark complete, delete. Ordinary accounts must not read/edit another account's plans. Reminders show overdue and near-term plans, today's unsubmitted challenge and scheduled events when opened/refreshed; no scheduled delivery.
+5. MVP tracker: compare month totals to Monthly report and portfolio. Export evidence CSV (up to 500 rows); includes private reflections and URLs, protect the file. Review formula escaping with titles beginning = or +. No official MVP scoring.
+6. Feedback: member A creates a dummy issue, B must not see it; administrator replies/resolves, A sees reply. Normal member cannot call hub_feedback_reply or update status directly.
+7. Audit log: publish task/announcement, review submission, change Telegram link, cancel event, reply to mentor/feedback. Verify one metadata entry per row action. Normal members cannot read or mutate logs; administrators can read but not directly edit logs via API. Database owner/SQL Editor can still modify them. Logs start at migration, omit login and owner actions, and retain metadata after account deletion.
+8. Recheck RLS, account deletion, and all Phase 10–14 live tests before launch. Privacy contact, retention, branding permission and production auth safeguards remain pending.
