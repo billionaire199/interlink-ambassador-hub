@@ -1,0 +1,11 @@
+# Phase 18 community features — testing release
+Back up and run phase18.sql after Phase 17. Public registration remains closed, and role isolation/browser checklist entries are reset because new permissions need testing.
+- Global English/Hindi/Kannada selector translates sidebar, page labels and core Phase 18 controls. Existing Community translation remains independent; older lesson text, forms, notices, legal pages and generated text are not fully translated. No machine translation of member submissions.
+- Forum: submit threads and one-level replies; pending items visible only to author/admin. Approve parent before replies; hide or reject inappropriate content. Test A/B isolation, reports, duplicate reports, XSS escaping, maintenance. Latest 150 accessible rows. No public author IDs, direct messaging or file upload.
+- Library: text summaries and HTTPS reference links, language filter; submissions require review. Do not upload copyrighted materials or sensitive links.
+- Directory: opt in via Teams; nickname, bio and broad region visible to signed-in members only. Opt out and verify disappearance. No email, UID, invite code or official status returned. Directory entries are self-managed, not pre-moderated.
+- Teams: fixed broad India/international groups, members self-select one; admin edits group descriptions. No team leader permissions or roster management. Regional analytics are admin-only, aggregate current saved profiles and learning progress; small groups (<3) suppress learning totals.
+- Polls: admins create 2–4 options and close polls; one immutable vote per account; results after vote/closure. Test duplicate/invalid/closed votes, access isolation and maintenance.
+- Moderation: pending/approved/rejected/hidden filters and report queue. Resolve reports after reviewing and taking appropriate action. No AI moderation.
+- Verify anonymous access denied, ordinary users cannot moderate or publish polls, regional analytics restricted, deletion cascades, maintenance protections. Re-run prior launch tests. Keep public registration closed.
+- Browser CI uses mocked services, not live RLS tests.
