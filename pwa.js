@@ -1,0 +1,2 @@
+if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').catch(()=>{});}
+let promptEvent;const install=document.querySelector('#install-hub');window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptEvent=e;if(install)install.hidden=false;});install?.addEventListener('click',async()=>{if(!promptEvent)return;await promptEvent.prompt();promptEvent=null;install.hidden=true;});window.addEventListener('appinstalled',()=>{if(install)install.hidden=true;});

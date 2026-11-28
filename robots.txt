@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+# GitHub Pages project scope; index.html uses noindex until launch approval.
+Sitemap: https://billionaire199.github.io/interlink-ambassador-hub/sitemap.xml
