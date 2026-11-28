@@ -1,0 +1,10 @@
+import {readFileSync,readdirSync,statSync} from 'node:fs';
+import {gzipSync} from 'node:zlib';
+import assert from 'node:assert/strict';
+const files=readdirSync('.').filter(n=>/\.(js|css|html|webmanifest)$/.test(n));
+const initial=['index.html','theme.css','app.js','ui.js','launch.js','learning.js','growth.js','account.js','admin.js','community.js','config.js','captcha.js','captcha-config.js','pwa.js'];
+const gz=names=>names.reduce((s,n)=>s+gzipSync(readFileSync(n)).length,0);
+const bytes=names=>names.reduce((s,n)=>s+statSync(n).size,0);
+const results={initial_local_raw_bytes:bytes(initial),initial_local_gzip_bytes:gz(initial),all_local_code_gzip_bytes:gz(files)};
+console.log(JSON.stringify(results,null,2));assert.ok(results.initial_local_gzip_bytes<=100000,'Initial local code exceeds 100 kB gzip budget');assert.ok(results.all_local_code_gzip_bytes<=180000,'All local code exceeds 180 kB gzip budget');
+console.log('Static performance budgets passed. CDN, image, actual network and real-device performance are not measured.');

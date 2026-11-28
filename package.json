@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node scripts/check.mjs && node --test tests/phase16.test.mjs"
+    "test": "node scripts/check.mjs && node --test tests/phase16.test.mjs",
+    "performance": "node scripts/performance.mjs",
+    "test:browser": "playwright test"
   }
 }
