@@ -1,6 +1,6 @@
 -- Run once in a new Supabase project.
 create table public.admins (id uuid primary key references auth.users on delete cascade);
-create table public.progress (user_id uuid references auth.users on delete cascade default auth.uid(), lesson int check (lesson between 0 and 3), primary key(user_id,lesson));
+create table public.progress (user_id uuid references auth.users on delete cascade default auth.uid(), lesson int check (lesson between 0 and 6), primary key(user_id,lesson));
 create table public.tasks (id bigint generated always as identity primary key, title text not null check(char_length(title) between 1 and 100), description text not null check(char_length(description) between 1 and 500));
 create table public.submissions (id bigint generated always as identity primary key, user_id uuid not null references auth.users on delete cascade default auth.uid(), task_id bigint not null references public.tasks, body text not null check(char_length(body) between 1 and 2000), created_at timestamptz default now(), unique(user_id,task_id));
 alter table public.admins enable row level security;
