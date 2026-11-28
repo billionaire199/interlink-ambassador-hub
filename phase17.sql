@@ -18,6 +18,8 @@ returns void language plpgsql security definer set search_path='' as $$
 begin
  if not exists(select 1 from public.admins where id=auth.uid()) then raise exception 'Administrator required' using errcode='42501'; end if;
  if p_verified is null or p_note is null or char_length(p_note)>300 or (p_verified and char_length(btrim(p_note))=0) then raise exception 'Add a short evidence note'; end if;
+ -- Serialize checklist changes with concurrent registration-mode updates.
+ perform 1 from public.hub_launch_controls where id=1 for update;
  update public.hub_launch_checklist set verified=p_verified,note=btrim(p_note),updated_at=now(),updated_by=auth.uid() where item=p_item;
  if not found then raise exception 'Unknown checklist item'; end if;
  -- Revoking a verification closes public registration, but never changes existing accounts.
