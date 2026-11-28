@@ -145,6 +145,8 @@ begin
  if not exists(select 1 from public.admins where id=auth.uid()) then raise exception 'Administrator required' using errcode='42501'; end if;
  if p_kind='report' and p_status='resolved' then update public.hub_community_reports set status='resolved' where id=p_id;
  elsif p_kind='discussion' and p_status in ('approved','rejected','hidden') then
+  -- Serialize approval and hiding of threads/replies to prevent conflicting moderation decisions.
+  lock table public.hub_discussions in share row exclusive mode;
   if p_status='approved' and exists(select 1 from public.hub_discussions d join public.hub_discussions parent on parent.id=d.parent_id where d.id=p_id and parent.status<>'approved') then raise exception 'Approve parent first'; end if;
   update public.hub_discussions set status=p_status where id=p_id;
   if p_status<>'approved' then update public.hub_discussions set status='hidden' where parent_id=p_id and status='approved'; end if;
@@ -170,4 +172,26 @@ end $$;
 -- New features require renewed role-isolation and browser verification; public mode closes automatically.
 update public.hub_launch_checklist set verified=false,note='Re-test Phase 18 community permissions and browser flows.',updated_at=now(),updated_by=null where item in ('role_isolation','browser');
 update public.hub_launch_controls set registration_mode='closed' where id=1 and registration_mode='public';
+create or replace function public.hub_system_health()
+returns jsonb language plpgsql stable security definer set search_path='' as $
+declare expected text[]:=array['admins','progress','tasks','submissions','hub_profiles','hub_referrals','hub_settings','hub_announcements','hub_reviews','hub_deletion_requests','hub_growth_daily','hub_mentor_requests','hub_events','hub_portfolio','hub_readiness','hub_content_plans','hub_feedback','hub_audit','hub_launch_controls','hub_launch_checklist','hub_regions','hub_member_regions','hub_discussions','hub_library','hub_community_reports','hub_polls','hub_poll_votes'];
+begin
+ if not exists(select 1 from public.admins where id=auth.uid()) then raise exception 'Administrator required' using errcode='42501'; end if;
+ return jsonb_build_object('checked_at',now(),'tables_expected',cardinality(expected),
+ 'tables_with_rls',(select count(*) from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relname=any(expected) and c.relkind='r' and c.relrowsecurity),
+ 'admins',(select count(*) from public.admins),'verified_items',(select count(*) from public.hub_launch_checklist where verified),
+ 'registration_mode',(select registration_mode from public.hub_launch_controls where id=1),'maintenance',(select maintenance from public.hub_launch_controls where id=1),
+ 'pending_deletion_requests',(select count(*) from public.hub_deletion_requests),'open_feedback',(select count(*) from public.hub_feedback where status='open'),'pending_mentorship',(select count(*) from public.hub_mentor_requests where status='pending'));
+end $;
+create or replace function public.hub_log_admin_action()
+returns trigger language plpgsql security definer set search_path='' as $
+declare actor uuid:=auth.uid(); row_data jsonb; k text;
+begin
+ if actor is not null and exists(select 1 from public.admins where id=actor) then
+  if TG_OP='DELETE' then row_data=to_jsonb(OLD); else row_data=to_jsonb(NEW); end if;
+  k=coalesce(row_data->>'id',row_data->>'submission_id',row_data->>'item',row_data->>'code','unknown');
+  insert into public.hub_audit(actor_id,entity,operation,record_key) values(actor,TG_TABLE_NAME,TG_OP,k);
+ end if;
+ if TG_OP='DELETE' then return OLD; else return NEW; end if;
+end $;
 commit;
