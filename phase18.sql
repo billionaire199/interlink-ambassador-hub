@@ -173,7 +173,7 @@ end $$;
 update public.hub_launch_checklist set verified=false,note='Re-test Phase 18 community permissions and browser flows.',updated_at=now(),updated_by=null where item in ('role_isolation','browser');
 update public.hub_launch_controls set registration_mode='closed' where id=1 and registration_mode='public';
 create or replace function public.hub_system_health()
-returns jsonb language plpgsql stable security definer set search_path='' as $
+returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare expected text[]:=array['admins','progress','tasks','submissions','hub_profiles','hub_referrals','hub_settings','hub_announcements','hub_reviews','hub_deletion_requests','hub_growth_daily','hub_mentor_requests','hub_events','hub_portfolio','hub_readiness','hub_content_plans','hub_feedback','hub_audit','hub_launch_controls','hub_launch_checklist','hub_regions','hub_member_regions','hub_discussions','hub_library','hub_community_reports','hub_polls','hub_poll_votes'];
 begin
  if not exists(select 1 from public.admins where id=auth.uid()) then raise exception 'Administrator required' using errcode='42501'; end if;
@@ -182,9 +182,9 @@ begin
  'admins',(select count(*) from public.admins),'verified_items',(select count(*) from public.hub_launch_checklist where verified),
  'registration_mode',(select registration_mode from public.hub_launch_controls where id=1),'maintenance',(select maintenance from public.hub_launch_controls where id=1),
  'pending_deletion_requests',(select count(*) from public.hub_deletion_requests),'open_feedback',(select count(*) from public.hub_feedback where status='open'),'pending_mentorship',(select count(*) from public.hub_mentor_requests where status='pending'));
-end $;
+end $$;
 create or replace function public.hub_log_admin_action()
-returns trigger language plpgsql security definer set search_path='' as $
+returns trigger language plpgsql security definer set search_path='' as $$
 declare actor uuid:=auth.uid(); row_data jsonb; k text;
 begin
  if actor is not null and exists(select 1 from public.admins where id=actor) then
@@ -193,5 +193,5 @@ begin
   insert into public.hub_audit(actor_id,entity,operation,record_key) values(actor,TG_TABLE_NAME,TG_OP,k);
  end if;
  if TG_OP='DELETE' then return OLD; else return NEW; end if;
-end $;
+end $$;
 commit;
