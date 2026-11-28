@@ -1,0 +1,22 @@
+name: Hub browser and performance checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Static performance budgets
+        run: npm run performance
+      - name: Install pinned browser test dependency
+        run: npm install --no-save --package-lock=false @playwright/test@1.56.1
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run mocked desktop and mobile browser tests
+        run: npm run test:browser
