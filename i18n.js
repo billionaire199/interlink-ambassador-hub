@@ -5,6 +5,8 @@ kn:{Home:'ಮುಖಪುಟ',Recruitment:'ನೇಮಕಾತಿ ತಯಾರಿ
 };
 Object.assign(labels.hi,{'Ambassador activities':'एम्बेसडर गतिविधियाँ','Ambassador program':'एम्बेसडर कार्यक्रम','Contribution rankings':'योगदान रैंकिंग',Campaigns:'अभियान','Event attendance':'कार्यक्रम उपस्थिति','Team leadership':'टीम नेतृत्व','Ambassador management':'एम्बेसडर प्रबंधन','Program reports':'कार्यक्रम रिपोर्ट'});
 Object.assign(labels.kn,{'Ambassador activities':'ಅಂಬಾಸಿಡರ್ ಚಟುವಟಿಕೆಗಳು','Ambassador program':'ಅಂಬಾಸಿಡರ್ ಕಾರ್ಯಕ್ರಮ','Contribution rankings':'ಕೊಡುಗೆ ಶ್ರೇಣಿಗಳು',Campaigns:'ಅಭಿಯಾನಗಳು','Event attendance':'ಕಾರ್ಯಕ್ರಮ ಹಾಜರಾತಿ','Team leadership':'ತಂಡ ನಾಯಕತ್ವ','Ambassador management':'ಅಂಬಾಸಿಡರ್ ನಿರ್ವಹಣೆ','Program reports':'ಕಾರ್ಯಕ್ರಮ ವರದಿಗಳು'});
+Object.assign(labels.hi,{'My hub':'मेरा हब',Search:'खोजें',Bookmarks:'बुकमार्क',Onboarding:'शुरुआती मार्गदर्शन','Activity timeline':'गतिविधि समयरेखा','Control centre':'नियंत्रण केंद्र'});
+Object.assign(labels.kn,{'My hub':'ನನ್ನ ಹಬ್',Search:'ಹುಡುಕಿ',Bookmarks:'ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳು',Onboarding:'ಆರಂಭಿಕ ಮಾರ್ಗದರ್ಶನ','Activity timeline':'ಚಟುವಟಿಕೆಯ ಕಾಲರೇಖೆ','Control centre':'ನಿಯಂತ್ರಣ ಕೇಂದ್ರ'});
 export function language(){try{const s=localStorage.getItem('hub-language');return ['en','hi','kn'].includes(s)?s:'en'}catch{return 'en'}}
 export function tr(s){return labels[language()]?.[s]||s}
 export function setupLanguage(onChange){const el=document.querySelector('#hub-language');if(!el)return;el.value=language();document.documentElement.lang=el.value;el.onchange=()=>{try{localStorage.setItem('hub-language',el.value)}catch{}document.documentElement.lang=el.value;onChange()};}
