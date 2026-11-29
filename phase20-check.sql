@@ -1,5 +1,5 @@
 -- Phase 20 final configuration review; no data writes.
-with expected(name) as (values ('hub_preferences20'),('hub_bookmarks20'),('hub_learning_days20')),
+with expected(name) as (values ('admins'),('progress'),('tasks'),('submissions'),('hub_profiles'),('hub_referrals'),('hub_settings'),('hub_announcements'),('hub_reviews'),('hub_deletion_requests'),('hub_growth_daily'),('hub_mentor_requests'),('hub_events'),('hub_portfolio'),('hub_readiness'),('hub_content_plans'),('hub_feedback'),('hub_audit'),('hub_launch_controls'),('hub_launch_checklist'),('hub_regions'),('hub_member_regions'),('hub_discussions'),('hub_library'),('hub_community_reports'),('hub_polls'),('hub_poll_votes'),('hub_program_members'),('hub_team_leaders'),('hub_score_rules'),('hub_campaigns'),('hub_campaign_members'),('hub_event_attendance'),('hub_team_announcements'),('hub_preferences20'),('hub_bookmarks20'),('hub_learning_days20')),
 checks as (
  select 'RLS: '||name as check_name,coalesce((select c.relrowsecurity from pg_catalog.pg_class c where c.oid=to_regclass('public.'||name)),false) as passed from expected
  union all select 'Anonymous cannot read: '||name,not coalesce(has_any_column_privilege('anon',to_regclass('public.'||name),'SELECT'),true) from expected where name<>'hub_launch_controls'

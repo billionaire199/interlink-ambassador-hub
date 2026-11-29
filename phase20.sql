@@ -102,8 +102,8 @@ begin
  insert into public.hub_learning_days20(user_id,day) values(auth.uid(),(now() at time zone 'UTC')::date) on conflict do nothing;
 end $p20$;
 create or replace function public.hub_dashboard20() returns jsonb language sql stable security invoker set search_path='' as $p20$
- with days as (select day,row_number() over(order by day)::int n from public.hub_learning_days20 where user_id=auth.uid()),groups as (select min(day) first_day,max(day) last_day,count(*) n from days group by day-n),d as (select (now() at time zone 'UTC')::date today)
- select jsonb_build_object('current_streak',coalesce((select g.n from groups g,d where g.last_day in (d.today,d.today-1) order by g.last_day desc limit 1),0),'longest_streak',coalesce((select max(n) from groups),0),'learning_days',(select count(*) from days),'bookmarks',(select count(*) from public.hub_bookmarks20 where user_id=auth.uid()),'portfolio',(select count(*) from public.hub_portfolio where user_id=auth.uid()),'submissions',(select count(*) from public.submissions where user_id=auth.uid()),'onboarding_step',coalesce((select onboarding_step from public.hub_preferences20 where user_id=auth.uid()),0)) where auth.uid() is not null
+ with days as (select day,row_number() over(order by day)::int n from public.hub_learning_days20 where user_id=auth.uid()),streak_groups as (select min(day) first_day,max(day) last_day,count(*) n from days group by day-n),d as (select (now() at time zone 'UTC')::date today)
+ select jsonb_build_object('current_streak',coalesce((select g.n from streak_groups g,d where g.last_day in (d.today,d.today-1) order by g.last_day desc limit 1),0),'longest_streak',coalesce((select max(n) from streak_groups),0),'learning_days',(select count(*) from days),'bookmarks',(select count(*) from public.hub_bookmarks20 where user_id=auth.uid()),'portfolio',(select count(*) from public.hub_portfolio where user_id=auth.uid()),'submissions',(select count(*) from public.submissions where user_id=auth.uid()),'onboarding_step',coalesce((select onboarding_step from public.hub_preferences20 where user_id=auth.uid()),0)) where auth.uid() is not null
 $p20$;
 create or replace function public.hub_timeline20() returns table(kind text,title text,stamp timestamptz,route text) language sql stable security invoker set search_path='' as $p20$
  with x as (
@@ -125,4 +125,15 @@ revoke execute on function public.hub_growth_record(text,text) from public,anon,
 -- Reset affected launch attestations; preserve member data.
 update public.hub_launch_checklist set verified=false,note='Re-test Phase 20 permissions and browser flows.',updated_at=now(),updated_by=null where item in ('role_isolation','browser','performance');
 update public.hub_launch_controls set registration_mode='closed' where id=1 and registration_mode='public';
+create or replace function public.hub_system_health()
+returns jsonb language plpgsql stable security definer set search_path='' as $p20$
+declare expected text[]:=array['admins','progress','tasks','submissions','hub_profiles','hub_referrals','hub_settings','hub_announcements','hub_reviews','hub_deletion_requests','hub_growth_daily','hub_mentor_requests','hub_events','hub_portfolio','hub_readiness','hub_content_plans','hub_feedback','hub_audit','hub_launch_controls','hub_launch_checklist','hub_regions','hub_member_regions','hub_discussions','hub_library','hub_community_reports','hub_polls','hub_poll_votes','hub_program_members','hub_team_leaders','hub_score_rules','hub_campaigns','hub_campaign_members','hub_event_attendance','hub_team_announcements','hub_preferences20','hub_bookmarks20','hub_learning_days20'];
+begin
+ if not exists(select 1 from public.admins where id=auth.uid()) then raise exception 'Administrator required' using errcode='42501'; end if;
+ return jsonb_build_object('checked_at',now(),'tables_expected',cardinality(expected),
+ 'tables_with_rls',(select count(*) from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relname=any(expected) and c.relkind='r' and c.relrowsecurity),
+ 'admins',(select count(*) from public.admins),'verified_items',(select count(*) from public.hub_launch_checklist where verified),
+ 'registration_mode',(select registration_mode from public.hub_launch_controls where id=1),'maintenance',(select maintenance from public.hub_launch_controls where id=1),
+ 'pending_deletion_requests',(select count(*) from public.hub_deletion_requests),'open_feedback',(select count(*) from public.hub_feedback where status='open'),'pending_mentorship',(select count(*) from public.hub_mentor_requests where status='pending'));
+end $p20$;
 commit;
