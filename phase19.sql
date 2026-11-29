@@ -68,12 +68,19 @@ $p19$;
 create or replace function public.hub_is_admin19() returns boolean language sql stable security invoker set search_path='' as $p19$
  select exists(select 1 from public.admins where id=auth.uid())
 $p19$;
+drop policy if exists hub_program_own on public.hub_program_members;
 create policy hub_program_own on public.hub_program_members for select to authenticated using(user_id=auth.uid());
+drop policy if exists hub_leader_own on public.hub_team_leaders;
 create policy hub_leader_own on public.hub_team_leaders for select to authenticated using(user_id=auth.uid());
+drop policy if exists hub_score_read on public.hub_score_rules;
 create policy hub_score_read on public.hub_score_rules for select to authenticated using(true);
+drop policy if exists hub_campaign_read on public.hub_campaigns;
 create policy hub_campaign_read on public.hub_campaigns for select to authenticated using(region is null or public.hub_is_admin19() or exists(select 1 from public.hub_member_regions r where r.user_id=auth.uid() and r.region=hub_campaigns.region));
+drop policy if exists hub_campaign_members_own on public.hub_campaign_members;
 create policy hub_campaign_members_own on public.hub_campaign_members for select to authenticated using(user_id=auth.uid());
+drop policy if exists hub_attendance_own on public.hub_event_attendance;
 create policy hub_attendance_own on public.hub_event_attendance for select to authenticated using(user_id=auth.uid());
+drop policy if exists hub_team_ann_read on public.hub_team_announcements;
 create policy hub_team_ann_read on public.hub_team_announcements for select to authenticated using(public.hub_is_admin19() or author_id=auth.uid() or (status='approved' and exists(select 1 from public.hub_member_regions r where r.user_id=auth.uid() and r.region=hub_team_announcements.region)));
 create or replace function public.hub_program_save(p_nickname text,p_visible boolean) returns void language plpgsql security definer set search_path='' as $p19$
 begin
@@ -94,7 +101,7 @@ begin
  update public.hub_program_members set status=p_status where user_id=p_user;
  if not found then raise exception 'Member not found'; end if;
  if p_leader and p_status='active' then
-  select region into reg from public.hub_member_regions where user_id=p_user;
+  select region into reg from public.hub_member_regions where user_id=p_user for update;
   if reg is null or reg='unassigned' then raise exception 'Select a region first'; end if;
   insert into public.hub_team_leaders(user_id,region) values(p_user,reg) on conflict(user_id) do update set region=excluded.region;
  else delete from public.hub_team_leaders where user_id=p_user;
@@ -204,4 +211,25 @@ end $p19$;
 -- Reset launch attestations affected by this release.
 update public.hub_launch_checklist set verified=false,note='Re-test Phase 19 permissions and browser flows.',updated_at=now(),updated_by=null where item in ('role_isolation','browser');
 update public.hub_launch_controls set registration_mode='closed' where id=1 and registration_mode='public';
+create or replace function public.hub_system_health()
+returns jsonb language plpgsql stable security definer set search_path='' as $p19$
+declare expected text[]:=array['admins','progress','tasks','submissions','hub_profiles','hub_referrals','hub_settings','hub_announcements','hub_reviews','hub_deletion_requests','hub_growth_daily','hub_mentor_requests','hub_events','hub_portfolio','hub_readiness','hub_content_plans','hub_feedback','hub_audit','hub_launch_controls','hub_launch_checklist','hub_regions','hub_member_regions','hub_discussions','hub_library','hub_community_reports','hub_polls','hub_poll_votes','hub_program_members','hub_team_leaders','hub_score_rules','hub_campaigns','hub_campaign_members','hub_event_attendance','hub_team_announcements'];
+begin
+ if not exists(select 1 from public.admins where id=auth.uid()) then raise exception 'Administrator required' using errcode='42501'; end if;
+ return jsonb_build_object('checked_at',now(),'tables_expected',cardinality(expected),
+ 'tables_with_rls',(select count(*) from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relname=any(expected) and c.relkind='r' and c.relrowsecurity),
+ 'admins',(select count(*) from public.admins),'verified_items',(select count(*) from public.hub_launch_checklist where verified),
+ 'registration_mode',(select registration_mode from public.hub_launch_controls where id=1),'maintenance',(select maintenance from public.hub_launch_controls where id=1),
+ 'pending_deletion_requests',(select count(*) from public.hub_deletion_requests),'open_feedback',(select count(*) from public.hub_feedback where status='open'),'pending_mentorship',(select count(*) from public.hub_mentor_requests where status='pending'));
+end $p19$;
+-- Revoke a regional delegation as soon as its member changes their region.
+create or replace function public.hub_revoke_changed_leader() returns trigger language plpgsql security definer set search_path='' as $p19$
+begin
+ if tg_op='DELETE' then delete from public.hub_team_leaders where user_id=old.user_id; return old; end if;
+ if new.region is distinct from old.region then delete from public.hub_team_leaders where user_id=old.user_id; end if;
+ return new;
+end $p19$;
+revoke all on function public.hub_revoke_changed_leader() from public,anon,authenticated;
+drop trigger if exists hub_region_revoke_leader on public.hub_member_regions;
+create trigger hub_region_revoke_leader after update of region or delete on public.hub_member_regions for each row execute function public.hub_revoke_changed_leader();
 commit;
