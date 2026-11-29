@@ -13,3 +13,6 @@ Use the official Supabase CLI backup/restore procedure: https://supabase.com/doc
 6. Set a recurring backup schedule (suggest weekly and before each migration) and assign an owner. No backup has been performed or scheduled by this repository update.
 ## Incident
 Close Auth registration; enable maintenance if appropriate; preserve logs and investigate. If credentials leak, rotate affected secrets via provider settings. Restore to a separate environment; validate before any production cutover. Keep the old project intact until recovery is approved.
+
+## V1.0 retention proposal
+The operator proposes 90 days for routine technical logs under their control. This is not an automatic cleanup job and does not set provider retention. Inventory GitHub, Supabase Auth/database/hosting logs and Cloudflare signals; document available settings, actual retention, owner, deletion verification and exceptions. Separately approve periods for encrypted backups, security/audit records, support correspondence and account data. Do not purge records or backups just to meet the proposed target without an approved schedule and verified restore capability. After account deletion, prevent restoration of deleted accounts into a live environment without reconciling deletion requests. Keep incident evidence when needed under an approved exception.
