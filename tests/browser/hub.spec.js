@@ -7,6 +7,31 @@ async function setup(page,options={}){
  page.on('dialog',d=>d.accept());await page.goto('/');await expect(page.locator('#nav button').first()).toBeAttached();
 }
 async function nav(page,name){const mobile=await page.locator('#menu-toggle').isVisible();if(mobile)await page.locator('#menu-toggle').click();await page.locator('#nav').getByRole('button',{name,exact:true}).click();}
+test('guest reaches Login using only the keyboard',async({page})=>{
+ await setup(page);
+ const menu=page.locator('#menu-toggle');
+ const navigation=page.getByRole('navigation',{name:'Main navigation'});
+ const login=navigation.getByRole('button',{name:'Login',exact:true});
+ const target=await menu.isVisible()?menu:login;
+ for(let i=0;i<12 && !await target.evaluate(el=>el.matches(':focus'));i++)await page.keyboard.press('Tab');
+ await expect(target).toBeFocused();
+ if(await menu.isVisible()){
+  await expect(menu).toHaveAccessibleName(/menu/i);
+  await page.keyboard.press('Space');
+  await expect(page.getByRole('button',{name:'Close menu'})).toBeFocused();
+  for(let i=0;i<8 && !await login.evaluate(el=>el.matches(':focus'));i++)await page.keyboard.press('Tab');
+ }
+ await expect(login).toBeFocused();
+ await expect(login).toHaveCSS('outline-style','solid');
+ await expect(login).toHaveCSS('outline-width','3px');
+ await page.keyboard.press('Shift+Tab');
+ await expect(navigation.getByRole('button',{name:'Recruitment',exact:true})).toBeFocused();
+ await page.keyboard.press('Tab');
+ await expect(login).toBeFocused();
+ await page.keyboard.press('Enter');
+ await expect(page.locator('#app')).toBeFocused();
+ await expect(page.locator('button[value=signup]')).toBeDisabled();
+});
 test('guest navigation, closed signup, theme persistence',async({page})=>{await setup(page);await expect(page.locator('#launch-banner')).toContainText('Registration closed');await nav(page,'Login');await expect(page.locator('button[value=signup]')).toBeDisabled();await expect(page.locator('button[value=signin]')).toBeEnabled();await page.locator('#theme-toggle').click();const theme=await page.locator('html').getAttribute('data-theme');await page.reload();await expect(page.locator('html')).toHaveAttribute('data-theme',theme);await expect(page.locator('#nav button').first()).toBeAttached();});
 test('member sign-in and Academy with admin navigation hidden',async({page})=>{await setup(page);await nav(page,'Login');await page.locator('#login input[name=email]').fill('dummy@example.invalid');await page.locator('#login input[name=password]').fill('dummy-password-123');await page.locator('button[value=signin]').click();await expect(page.locator('#app h1')).toHaveText('Your learning dashboard');await expect(page.locator('#nav button[data-page="Admin"]')).toHaveCount(0);await nav(page,'Academy');await expect(page.locator('form[data-quiz]')).toHaveCount(7);await expect(page.locator('form[data-quiz="0"] fieldset')).toHaveCount(3);});
 test('admin system health and checklist',async({page})=>{await setup(page,{role:'admin'});await nav(page,'System health');await expect(page.locator('#app')).toContainText('37/37');await nav(page,'Launch checklist');await expect(page.locator('form[data-check]')).toHaveCount(10);await expect(page.locator('#app')).toContainText('0/10 recorded');});
